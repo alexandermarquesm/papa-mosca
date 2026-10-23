@@ -21,22 +21,19 @@ proc downloadFavicon*(url: string): string =
 
   echo "🎨 Buscando ícone limpo para: " & domain
 
-  let client = newHttpClient()
+  let client = newHttpClient(headers = newHttpHeaders({"User-Agent": "Mozilla/5.0 (X11; Linux x86_64)"}))
   client.timeout = 10000
 
-  # APIs que geralmente retornam ícones sem fundo branco
+  # APIs que retornam ícones limpos em PNG real de alta qualidade
   let apis = [
-    # 1. Favicon Kit - Ícones em alta resolução, muitos sem fundo
+    # 1. Google Favicons (retorna PNG real até 256x256)
+    ("Google-256", "https://www.google.com/s2/favicons?domain=" & domain & "&sz=256"),
+    ("Google-128", "https://www.google.com/s2/favicons?domain=" & domain & "&sz=128"),
+
+    # 2. Favicon Kit - Ícones em alta resolução
     ("Favicon-Kit-256", "https://api.faviconkit.com/" & domain & "/256"),
     ("Favicon-Kit-128", "https://api.faviconkit.com/" & domain & "/128"),
     ("Favicon-Kit-64", "https://api.faviconkit.com/" & domain & "/64"),
-
-    # 2. DuckDuckGo - Ícones mais naturais
-    ("DuckDuckGo", "https://icons.duckduckgo.com/ip3/" & domain & ".ico"),
-
-    # 3. Google apenas como último recurso
-    ("Google-192", "https://www.google.com/s2/favicons?domain=" & domain &
-        "&sz=192"),
   ]
 
   for (apiName, apiUrl) in apis:
@@ -44,13 +41,13 @@ proc downloadFavicon*(url: string): string =
       echo "🔄 Tentando " & apiName & "..."
       let iconData = client.getContent(apiUrl)
 
-      if iconData.len > 1000: # Ícones de qualidade são maiores
+      # Validar cabeçalho PNG (\x89PNG) e tamanho
+      if iconData.len > 500 and iconData.len > 8 and iconData[0..3] == "\x89PNG":
         writeFile(iconPath, iconData)
-        echo "✅ " & apiName & " - Ícone de qualidade (" & $iconData.len & " bytes)"
+        echo "✅ " & apiName & " - Ícone PNG de qualidade (" & $iconData.len & " bytes)"
         return iconPath
       elif iconData.len > 100:
-        echo "⚠️  " & apiName & " - Ícone pequeno, continuando busca..."
-        # Não salva ainda, continua procurando melhor
+        echo "⚠️  " & apiName & " - Ícone não é PNG válido ou muito pequeno, continuando busca..."
       else:
         echo "❌ " & apiName & " - Ícone inválido"
 

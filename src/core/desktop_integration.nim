@@ -41,8 +41,9 @@ proc createDesktopFile*(appName: string, appConfig: AppConfig,
   # Obter descrição (opcional)
   let description = getSiteDescription(appConfig.url)
 
-  # Construir keywords baseadas no domínio
+  # Construir keywords e identificadores baseados no domínio
   let domain = extractDomain(appConfig.url)
+  let chromeWmClass = "chrome-" & domain & "__-Default"
   var allKeywords = "web;app;" & appName.toLowerAscii() & ";" & domain
 
   echo "🎯 Criando desktop file..."
@@ -61,16 +62,27 @@ Name={actualTitle}
 GenericName=Web Application
 Comment={description}
 Exec={wrapperPath} "{appName}"
-Icon={iconPath}
+Icon={appName.toLowerAscii()}
 Terminal=false
 StartupNotify=true
 Categories={categories}
 Keywords={allKeywords}
-StartupWMClass={domain}
+StartupWMClass={chromeWmClass}
 """
 
   writeFile(desktopFilePath, desktopFile)
   echo "✅ Desktop file criado: " & desktopFilePath
+
+  # Instalar ícones no tema padrão do sistema (hicolor) para docks e bars
+  let hicolorDir = HOME_DIR / ".local" / "share" / "icons" / "hicolor" / "256x256" / "apps"
+  createDir(hicolorDir)
+  if iconPath != DEFAULT_ICON and fileExists(iconPath):
+    try:
+      copyFile(iconPath, hicolorDir / (chromeWmClass & ".png"))
+      copyFile(iconPath, hicolorDir / (appName.toLowerAscii() & ".png"))
+      copyFile(iconPath, hicolorDir / ("papa-mosca-" & appName.toLowerAscii() & ".png"))
+    except:
+      discard
 
   # Atualizar banco de dados de desktop
   let updateCmd = "update-desktop-database " & DESKTOP_DIR
@@ -90,8 +102,16 @@ proc removeDesktopFile*(appName: string) =
     removeFile(desktopFilePath)
     echo "✅ Desktop file removido: " & desktopFilePath
 
+    # Limpar ícones do hicolor
+    let hicolorDir = HOME_DIR / ".local" / "share" / "icons" / "hicolor" / "256x256" / "apps"
+    let appIcon = hicolorDir / (appName.toLowerAscii() & ".png")
+    let papaIcon = hicolorDir / ("papa-mosca-" & appName.toLowerAscii() & ".png")
+    if fileExists(appIcon): removeFile(appIcon)
+    if fileExists(papaIcon): removeFile(papaIcon)
+
     let updateCmd = "update-desktop-database " & DESKTOP_DIR
     discard execShellCmd(updateCmd)
+    discard execShellCmd("gtk-update-icon-cache -f -t " & HOME_DIR / ".local/share/icons/hicolor")
 
 # Exportar funções públicas
 export createDesktopFile
