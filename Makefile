@@ -1,4 +1,5 @@
-.PHONY: build install uninstall clean dist help dev debug release purge check_path add_to_path check_chromium
+SHELL := /bin/bash
+.PHONY: build install uninstall clean dist help dev debug release purge check_path add_to_path check_chromium check_nim check_deps
 
 # Configurações
 APP_NAME = papa-mosca
@@ -8,12 +9,52 @@ DESKTOP_DIR = $(HOME)/.local/share/applications
 ICONS_DIR = $(HOME)/.local/share/papa-mosca/icons
 BUILD_DIR = build
 
-# Build
-build:
-	@echo "🔨 Compilando $(APP_NAME)..."
-	mkdir -p $(BUILD_DIR)
-	nim c -d:ssl -d:release --opt:size -o:$(BUILD_DIR)/$(APP_NAME) src/main.nim
-	@echo "✅ Build completo: $(BUILD_DIR)/$(APP_NAME)"
+# Verificar Nim
+check_nim:
+	@echo "🔍 Verificando compilador Nim..."
+	@if command -v nim >/dev/null 2>&1; then \
+		echo "✅ Nim encontrado ($$(nim --version | head -n1))"; \
+	else \
+		echo "❌ Compilador Nim não encontrado!"; \
+		echo "ℹ️  Motivo: O Papa-Mosca é escrito em Nim e precisa do compilador para gerar o executável."; \
+		echo ""; \
+		if command -v pacman >/dev/null 2>&1; then \
+			echo "📦 Para instalar no Arch Linux:"; \
+			echo "   sudo pacman -S nim"; \
+			echo ""; \
+			read -p "❓ Deseja tentar instalar o Nim agora via pacman? [Y/n] " ans; \
+			case "$$ans" in \
+				[Nn]*) \
+					echo "⚠️  A compilação não pode continuar sem o compilador Nim."; \
+					echo "💡 Instale com 'sudo pacman -S nim' e execute novamente."; \
+					exit 1; \
+					;; \
+				*) \
+					echo "📦 Instalando Nim..."; \
+					if sudo pacman -S --needed --noconfirm nim; then \
+						echo "✅ Nim instalado com sucesso!"; \
+					else \
+						echo "❌ Falha ao instalar o Nim. Execute manualmente:"; \
+						echo "   sudo pacman -S nim"; \
+						exit 1; \
+					fi; \
+					;; \
+			esac; \
+		elif command -v apt-get >/dev/null 2>&1; then \
+			echo "📦 Para instalar no Ubuntu/Debian:"; \
+			echo "   sudo apt update && sudo apt install -y nim"; \
+			echo "💡 Ou instale via choosenim: https://nim-lang.org/install.html"; \
+			exit 1; \
+		elif command -v dnf >/dev/null 2>&1; then \
+			echo "📦 Para instalar no Fedora:"; \
+			echo "   sudo dnf install -y nim"; \
+			echo "💡 Ou instale via choosenim: https://nim-lang.org/install.html"; \
+			exit 1; \
+		else \
+			echo "💡 Instale o Nim (>= 2.0.0) através do site oficial: https://nim-lang.org/install.html"; \
+			exit 1; \
+		fi; \
+	fi
 
 # Verificar Chromium
 check_chromium:
@@ -21,42 +62,64 @@ check_chromium:
 	@if command -v chromium >/dev/null 2>&1; then \
 		echo "✅ Chromium encontrado"; \
 	else \
-		echo "❌ Chromium não encontrado"; \
-		echo "📦 Para instalar:"; \
-		echo "   sudo pacman -S chromium"; \
+		echo "❌ Chromium não encontrado!"; \
+		echo "ℹ️  Motivo: O Papa-Mosca usa o Chromium para rodar as aplicações web em janelas dedicadas."; \
 		echo ""; \
-		read -p "❓ Tentar instalar agora? [Y/n] " ans; \
-		case "$$ans" in \
-			[Nn]*) \
-				echo "⚠️  O Papa-Mosca não funcionará sem Chromium"; \
-				echo "💡 Instale manualmente depois: sudo pacman -S chromium"; \
-				;; \
-			*) \
-				echo "📦 Instalando Chromium..."; \
-				if sudo pacman -S --needed --noconfirm chromium; then \
-					echo "✅ Chromium instalado com sucesso!"; \
-				else \
-					echo "❌ Falha na instalação. Execute manualmente:"; \
-					echo "   sudo pacman -S chromium"; \
-					exit 1; \
-				fi; \
-				;; \
-		esac; \
+		if command -v pacman >/dev/null 2>&1; then \
+			echo "📦 Para instalar no Arch Linux:"; \
+			echo "   sudo pacman -S chromium"; \
+			echo ""; \
+			read -p "❓ Deseja tentar instalar o Chromium agora via pacman? [Y/n] " ans; \
+			case "$$ans" in \
+				[Nn]*) \
+					echo "⚠️  O Papa-Mosca continuará a instalação, mas não funcionará sem o Chromium."; \
+					echo "💡 Instale manualmente depois com: sudo pacman -S chromium"; \
+					;; \
+				*) \
+					echo "📦 Instalando Chromium..."; \
+					if sudo pacman -S --needed --noconfirm chromium; then \
+						echo "✅ Chromium instalado com sucesso!"; \
+					else \
+						echo "❌ Falha na instalação do Chromium. Execute manualmente:"; \
+						echo "   sudo pacman -S chromium"; \
+					fi; \
+					;; \
+			esac; \
+		elif command -v apt-get >/dev/null 2>&1; then \
+			echo "📦 Para instalar no Ubuntu/Debian:"; \
+			echo "   sudo apt install -y chromium-browser"; \
+			echo "💡 Instale manualmente depois."; \
+		elif command -v dnf >/dev/null 2>&1; then \
+			echo "📦 Para instalar no Fedora:"; \
+			echo "   sudo dnf install -y chromium"; \
+			echo "💡 Instale manualmente depois."; \
+		else \
+			echo "💡 Instale o pacote 'chromium' usando o gerenciador de pacotes do seu sistema."; \
+		fi; \
 	fi
 
+# Verificar todas as dependências
+check_deps: check_nim check_chromium
+
+# Build
+build: check_nim
+	@echo "🔨 Compilando $(APP_NAME)..."
+	mkdir -p $(BUILD_DIR)
+	nim c -d:ssl -d:release --opt:size -o:$(BUILD_DIR)/$(APP_NAME) src/main.nim
+	@echo "✅ Build completo: $(BUILD_DIR)/$(APP_NAME)"
+
 # Instalação
-install: build check_chromium
+install: check_deps build
 	@echo "📦 Instalando $(APP_NAME)..."
 	
 	# Criar diretórios necessários
 	mkdir -p $(INSTALL_DIR) $(CONFIG_DIR)/profiles
 	
 	# Instalar binário
-	cp $(BUILD_DIR)/$(APP_NAME) $(INSTALL_DIR)/
-	chmod +x $(INSTALL_DIR)/$(APP_NAME)
+	install -m 755 $(BUILD_DIR)/$(APP_NAME) $(INSTALL_DIR)/$(APP_NAME)
 	
 	@echo "✅ $(APP_NAME) instalado em $(INSTALL_DIR)"
-	@echo "🔍 Detectado shell: $(shell basename $(SHELL))"
+	@echo "🔍 Detectado shell: $$(basename "$$SHELL")"
 	@$(MAKE) check_path
 
 # Verificar PATH
@@ -156,13 +219,13 @@ purge:
 	@echo "✅ Remoção completa concluída"
 
 # Desenvolvimento
-dev:
+dev: check_nim
 	@echo "🚀 Modo desenvolvimento..."
 	nim c -d:ssl --linedir:on --debuginfo -o:$(BUILD_DIR)/$(APP_NAME) src/main.nim
 	@echo "✅ Build de desenvolvimento completo"
 
 # Debug
-debug:
+debug: check_nim
 	@echo "🐛 Compilando para debug..."
 	nim c -d:ssl -d:debug --debuginfo -o:$(BUILD_DIR)/$(APP_NAME)_debug src/main.nim
 	@echo "✅ Build debug completo: $(BUILD_DIR)/$(APP_NAME)_debug"

@@ -10,11 +10,14 @@ proc runApp*(appConfig: AppConfig) =
       appConfig.name.toLowerAscii()
   createDir(profileDir)
 
-  # Chromium ULTRA OTIMIZADO em modo app + SILENCIOSO
+  # Chromium configurado em modo app nativo Wayland/X11
   let cmd = &"chromium --app={appConfig.url} " &
     &"--user-data-dir='{profileDir}' " &
     &"--window-size={appConfig.width},{appConfig.height} " &
-    # 🚀 OTIMMIZAÇÕES DE PERFORMANCE
+    # 🎨 COMPATIBILIDADE WAYLAND / DISPLAY
+    "--ozone-platform-hint=auto " &
+    "--enable-features=WaylandWindowDecorations " &
+    # 🚀 OTIMIZAÇÕES DE PERFORMANCE E MODO APP
     "--no-first-run " &
     "--disable-extensions " &
     "--disable-plugins " &
@@ -29,11 +32,6 @@ proc runApp*(appConfig: AppConfig) =
     "--noerrdialogs " &
     "--disable-infobars " &
     "--disable-breakpad " &
-    "--disable-logging " &
-    "--disable-dev-shm-usage " &
-    "--aggressive-cache-discard " &
-    "--memory-pressure-off " &
-    "--max_old_space_size=256 " &
     "--disable-back-forward-cache " &
     "--disable-ipc-flooding-protection " &
     "--disable-hang-monitor " &
@@ -43,18 +41,15 @@ proc runApp*(appConfig: AppConfig) =
     "--use-mock-keychain " &
     "--autoplay-policy=no-user-gesture-required " &
     "--process-per-site " &
-    "--in-process-gpu " &
-    "--disable-software-rasterizer " &
-    "--disable-features=VizDisplayCompositor " &
     # 🔇 SILENCE LOGS
     "--log-level=0 " &
     "--disable-logging " &
     "--silent-launch " &
     "--disable-crash-reporter "
 
-  echo "🦉 Iniciando Chromium ULTRA OTIMIZADO"
+  echo "🦉 Iniciando Chromium"
   echo "💾 Perfil: " & profileDir
-  echo "⚡ Modo alta performance ativado"
+  echo "⚡ Suporte nativo ao display ativado"
 
   let exitCode = execShellCmd(cmd)
 
@@ -63,6 +58,8 @@ proc runApp*(appConfig: AppConfig) =
   else:
     echo "❌ Chromium falhou - tentando modo simples..."
     let fallbackCmd = &"chromium --app={appConfig.url} " &
+      &"--user-data-dir='{profileDir}' " &
       &"--window-size={appConfig.width},{appConfig.height} " &
+      "--ozone-platform-hint=auto " &
       "--no-first-run --disable-logging --log-level=0"
     discard execShellCmd(fallbackCmd)
