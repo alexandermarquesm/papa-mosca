@@ -9,52 +9,9 @@ DESKTOP_DIR = $(HOME)/.local/share/applications
 ICONS_DIR = $(HOME)/.local/share/papa-mosca/icons
 BUILD_DIR = build
 
-# Verificar Nim
+# Verificar Nim e a versão mínima suportada
 check_nim:
-	@echo "🔍 Verificando compilador Nim..."
-	@if command -v nim >/dev/null 2>&1; then \
-		echo "✅ Nim encontrado ($$(nim --version | head -n1))"; \
-	else \
-		echo "❌ Compilador Nim não encontrado!"; \
-		echo "ℹ️  Motivo: O Papa-Mosca é escrito em Nim e precisa do compilador para gerar o executável."; \
-		echo ""; \
-		if command -v pacman >/dev/null 2>&1; then \
-			echo "📦 Para instalar no Arch Linux:"; \
-			echo "   sudo pacman -S nim"; \
-			echo ""; \
-			read -p "❓ Deseja tentar instalar o Nim agora via pacman? [Y/n] " ans; \
-			case "$$ans" in \
-				[Nn]*) \
-					echo "⚠️  A compilação não pode continuar sem o compilador Nim."; \
-					echo "💡 Instale com 'sudo pacman -S nim' e execute novamente."; \
-					exit 1; \
-					;; \
-				*) \
-					echo "📦 Instalando Nim..."; \
-					if sudo pacman -S --needed --noconfirm nim; then \
-						echo "✅ Nim instalado com sucesso!"; \
-					else \
-						echo "❌ Falha ao instalar o Nim. Execute manualmente:"; \
-						echo "   sudo pacman -S nim"; \
-						exit 1; \
-					fi; \
-					;; \
-			esac; \
-		elif command -v apt-get >/dev/null 2>&1; then \
-			echo "📦 Para instalar no Ubuntu/Debian:"; \
-			echo "   sudo apt update && sudo apt install -y nim"; \
-			echo "💡 Ou instale via choosenim: https://nim-lang.org/install.html"; \
-			exit 1; \
-		elif command -v dnf >/dev/null 2>&1; then \
-			echo "📦 Para instalar no Fedora:"; \
-			echo "   sudo dnf install -y nim"; \
-			echo "💡 Ou instale via choosenim: https://nim-lang.org/install.html"; \
-			exit 1; \
-		else \
-			echo "💡 Instale o Nim (>= 2.0.0) através do site oficial: https://nim-lang.org/install.html"; \
-			exit 1; \
-		fi; \
-	fi
+	@bash scripts/check-nim.sh
 
 # Verificar Chromium
 check_chromium:
