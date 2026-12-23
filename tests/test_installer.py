@@ -74,8 +74,8 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(rc.read_text(), '# user config\n')
         desktop = self.home / '.local/share/applications/papa-mosca-manager.desktop'
         self.assertIn('Exec="' + str(self.home / '.local/bin/papa-mosca') + '" --gui', desktop.read_text())
-        self.assertIn('Icon=papa-mosca', desktop.read_text())
         icon = self.home / '.local/share/icons/hicolor/512x512/apps/papa-mosca.png'
+        self.assertIn('Icon=' + str(icon), desktop.read_text())
         self.assertEqual(icon.read_bytes(), (ROOT / 'assets/papa-mosca.png').read_bytes())
         self.assertEqual(self.install().returncode, 0)
 

@@ -69,7 +69,8 @@ install -m 755 build/papa-mosca "$work/papa-mosca"
 install -m 644 assets/papa-mosca.png "$work/papa-mosca.png"
 if ! $cli_only; then
     escaped=${bin_target//\\/\\\\}; escaped=${escaped//\"/\\\"}; escaped=${escaped//\$/\\\$}; escaped=${escaped//\`/\\\`}; escaped=${escaped//%/%%}
-    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Papa Mosca' 'Comment=Gerenciar aplicativos web' "Exec=\"$escaped\" --gui" 'Icon=papa-mosca' 'Terminal=false' 'Categories=Utility;' > "$work/manager.desktop"
+    icon_value=${icon_target//\\/\\\\}
+    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Papa Mosca' 'Comment=Gerenciar aplicativos web' "Exec=\"$escaped\" --gui" "Icon=$icon_value" 'Terminal=false' 'Categories=Utility;' > "$work/manager.desktop"
 fi
 mv -f -- "$work/papa-mosca" "$bin_target"
 mv -f -- "$work/papa-mosca.png" "$icon_target"

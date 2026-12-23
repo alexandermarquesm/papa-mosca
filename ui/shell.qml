@@ -102,8 +102,10 @@ ShellRoot {
                     anchors.fill: parent; anchors.margins: 22; spacing: 0
                     RowLayout {
                         spacing: 10
-                        Rectangle { width: 40; height: 40; radius: 14; color: "#c6eb82"
-                            Image { anchors.centerIn: parent; width: 36; height: 36; fillMode: Image.PreserveAspectFit; source: "file://" + Quickshell.env("PAPA_MOSCA_LOGO") }
+                        Image {
+                            Layout.preferredWidth: 40; Layout.preferredHeight: 40
+                            fillMode: Image.PreserveAspectFit
+                            source: "file://" + Quickshell.env("PAPA_MOSCA_LOGO")
                         }
                         Column { spacing: 1
                             Text { text: "PAPA MOSCA"; color: root.text; font.pixelSize: 13; font.bold: true; font.letterSpacing: 1 }
