@@ -85,6 +85,8 @@ class CliTest(unittest.TestCase):
 
     def test_invalid_input_and_collision(self):
         self.assertNotEqual(self.call('--create', '../bad', 'https://example.org').returncode, 0)
+        self.assertNotEqual(self.call('--create', 'Manager', 'https://example.org').returncode, 0)
+        self.assertNotEqual(self.call('--create', 'Bad', 'https://example.org', '--icon', '/does/not/exist').returncode, 0)
         self.assertNotEqual(self.call('--create', 'Bad', 'file:///etc/passwd').returncode, 0)
         self.assertEqual(self.call('--create', 'My App', 'https://example.org', '--icon', 'test').returncode, 0)
         self.assertNotEqual(self.call('--create', 'my-app', 'https://example.org', '--icon', 'test').returncode, 0)

@@ -27,6 +27,8 @@ proc removeApp*(appName: string, deleteData = false) =
   if fileExists(configFile):
     var configData = parseJson(readFile(configFile))
     if configData.hasKey(appName):
+      if deleteData and (appName.len == 0 or appName.anyIt(not (it.isAlphaNumeric or it in {' ', '-', '_'}))):
+        raise newException(ValueError, "Nome inválido para remover perfil.")
       configData.delete(appName)
       writeFile(configFile, pretty(configData))
 
@@ -47,6 +49,10 @@ proc createApp*(appName: string, url: string, width: int = 1200, height: int = 8
   if appName.len == 0 or appName.len > 100 or
       appName.anyIt(not (it.isAlphaNumeric or it in {' ', '-', '_'})):
     raise newException(ValueError, "Nome inválido: use letras ASCII, números, espaços, hífen ou sublinhado.")
+  if appName.toLowerAscii() == "manager":
+    raise newException(ValueError, "Nome reservado para o gerenciador: " & appName)
+  if icon.contains({'\r', '\n'}) or (icon.contains('/') and not fileExists(icon)):
+    raise newException(ValueError, "Ícone inválido ou arquivo inexistente.")
   let parsed = parseUri(url)
   if parsed.scheme.toLowerAscii() notin ["http", "https"] or parsed.hostname.len == 0 or
       url.contains({'\r', '\n', ' ', '\t'}):
@@ -73,11 +79,9 @@ proc createApp*(appName: string, url: string, width: int = 1200, height: int = 8
     debug: false,
   )
 
-  # Salvar configuração
+  # Só registrar a configuração após criar o lançador.
+  createDesktopFile(appName, config, appName)
   saveConfig(appName, config)
-
-  # Criar arquivo .desktop usando o nome do app diretamente
-  createDesktopFile(appName, config, appName) # Passa o appName como título
 
   echo "🎉 App '" & appName & "' criado com sucesso!"
   echo "📁 Desktop file: ~/.local/share/applications/papa-mosca-" &
@@ -110,6 +114,10 @@ proc editApp(args: seq[string]) =
     raise newException(ValueError, "Nome anterior inválido para edição segura.")
   if newName.len == 0 or newName.len > 100 or newName.anyIt(not (it.isAlphaNumeric or it in {' ', '-', '_'})):
     raise newException(ValueError, "Nome inválido.")
+  if newName.toLowerAscii() == "manager":
+    raise newException(ValueError, "Nome reservado para o gerenciador.")
+  if app.icon.contains({'\r', '\n'}) or (app.icon.contains('/') and not fileExists(app.icon)):
+    raise newException(ValueError, "Ícone inválido ou arquivo inexistente.")
   let parsed = parseUri(app.url)
   if parsed.scheme.toLowerAscii() notin ["http", "https"] or parsed.hostname.len == 0 or app.url.contains({'\r', '\n', ' ', '\t'}):
     raise newException(ValueError, "URL inválida.")

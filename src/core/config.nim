@@ -37,8 +37,8 @@ proc saveConfig*(appName: string, appConfig: AppConfig) =
   if fileExists(configFile):
     try:
       configData = parseJson(readFile(configFile))
-    except:
-      configData = newJObject()
+    except CatchableError as e:
+      raise newException(ValueError, "Configuração inválida; arquivo preservado: " & e.msg)
   else:
     configData = newJObject()
 

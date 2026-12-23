@@ -25,6 +25,8 @@ proc createDesktopFile*(appName: string, appConfig: AppConfig,
     title: string = "") =
   ## Cria arquivo .desktop usando o título fornecido ou o appName
   let actualTitle = if title.len > 0: title else: appName
+  if appConfig.icon.contains({'\r', '\n'}):
+    raise newException(ValueError, "Ícone inválido.")
 
   createDir(DESKTOP_DIR)
 
@@ -65,7 +67,7 @@ Type=Application
 Name={actualTitle}
 GenericName=Web Application
 Comment={description}
-Exec={wrapperPath} "{appName}"
+Exec="{wrapperPath}" "{appName}"
 Icon={resolvedIcon}
 Terminal=false
 StartupNotify=true
