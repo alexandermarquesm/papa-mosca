@@ -13,135 +13,14 @@ BUILD_DIR = build
 check_nim:
 	@bash scripts/check-nim.sh
 
-# Verificar Chromium
-check_chromium:
-	@echo "🔍 Verificando Chromium..."
-	@echo "ℹ️  O Papa-Mosca precisa do Chromium para abrir os sites em janelas próprias."
-	@echo "ℹ️  Ele foi escolhido para manter a aplicação enxuta; o consumo depende do site e do sistema."
-	@if command -v chromium >/dev/null 2>&1; then \
-		echo "✅ Chromium encontrado"; \
-	else \
-		echo "❌ Chromium não encontrado!"; \
-		echo "ℹ️  Motivo: O Papa-Mosca usa o Chromium para rodar as aplicações web em janelas dedicadas."; \
-		echo ""; \
-		if command -v pacman >/dev/null 2>&1; then \
-			echo "📦 Para instalar no Arch Linux:"; \
-			echo "   sudo pacman -S chromium"; \
-			echo ""; \
-			read -p "❓ Deseja tentar instalar o Chromium agora via pacman? [Y/n] " ans; \
-			case "$$ans" in \
-				[Nn]*) \
-					echo "❌ O Papa-Mosca precisa do Chromium para funcionar."; \
-					echo "💡 Instale manualmente com: sudo pacman -S chromium"; exit 1; \
-					;; \
-				*) \
-					echo "📦 Instalando Chromium..."; \
-					if sudo pacman -S --needed --noconfirm chromium; then \
-						echo "✅ Chromium instalado com sucesso!"; \
-					else \
-						echo "❌ Falha na instalação do Chromium. Execute manualmente:"; \
-						echo "   sudo pacman -S chromium"; exit 1; \
-					fi; \
-					;; \
-			esac; \
-		elif command -v apt-get >/dev/null 2>&1; then \
-			echo "📦 Para instalar no Ubuntu/Debian:"; \
-			echo "   sudo apt install -y chromium-browser"; \
-			echo "💡 Instale o Chromium e tente novamente."; exit 1; \
-		elif command -v dnf >/dev/null 2>&1; then \
-			echo "📦 Para instalar no Fedora:"; \
-			echo "   sudo dnf install -y chromium"; \
-			echo "💡 Instale o Chromium e tente novamente."; exit 1; \
-		else \
-			echo "💡 Instale o pacote 'chromium' usando o gerenciador de pacotes do seu sistema."; exit 1; \
-		fi; \
-	fi
-
-# Verificar todas as dependências
-check_quickshell:
-	@if command -v quickshell >/dev/null 2>&1; then \
-		echo "✅ Quickshell encontrado para a interface gráfica"; \
-	else \
-		echo "ℹ️  A interface gráfica usa Quickshell (Qt/QML), como o iNiR."; \
-		if command -v pacman >/dev/null 2>&1; then \
-			read -p "Instalar o Quickshell pelo pacman? [y/N] " ans; \
-			case "$$ans" in [Yy]*) sudo pacman -S --needed quickshell || exit 1 ;; *) echo "A interface gráfica só funcionará após instalar o Quickshell." ;; esac; \
-		elif command -v dnf >/dev/null 2>&1; then \
-			echo "Instale para usar a interface gráfica: sudo dnf install quickshell"; \
-		else \
-			echo "Instale o Quickshell para usar a interface gráfica: https://quickshell.org/docs/v0.3.2/guide/install-setup/"; \
-		fi; \
-	fi
-
-check_deps: check_nim check_chromium check_quickshell
-
-# Build
+# Build e instalação
 build: check_nim
 	@echo "🔨 Compilando $(APP_NAME)..."
-	mkdir -p $(BUILD_DIR)
+	@mkdir -p "$(BUILD_DIR)"
 	nim c -d:ssl -d:release --opt:size -o:$(BUILD_DIR)/$(APP_NAME) src/main.nim
-	@echo "✅ Build completo: $(BUILD_DIR)/$(APP_NAME)"
 
-# Instalação
-install: check_deps build
-	@echo "📦 Instalando $(APP_NAME)..."
-	
-	# Criar diretórios necessários
-	mkdir -p $(INSTALL_DIR) $(CONFIG_DIR)/profiles
-	
-	# Instalar binário
-	install -m 755 $(BUILD_DIR)/$(APP_NAME) $(INSTALL_DIR)/$(APP_NAME)
-	mkdir -p "$(DESKTOP_DIR)"
-	printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Papa Mosca' 'Comment=Gerenciar aplicativos web' 'Exec=$(INSTALL_DIR)/papa-mosca --gui' 'Icon=applications-internet' 'Terminal=false' 'Categories=Network;Utility;' > "$(DESKTOP_DIR)/papa-mosca-manager.desktop"
-	
-	@echo "✅ $(APP_NAME) instalado em $(INSTALL_DIR)"
-	@echo "🔍 Detectado shell: $$(basename "$$SHELL")"
-	@$(MAKE) check_path
-
-# Verificar PATH
-check_path:
-	@echo "🔧 Verificando PATH..."
-	@if echo ":$$PATH:" | grep -q ":$$HOME/.local/bin:"; then \
-		echo "✅ ~/.local/bin já está no PATH"; \
-	else \
-		echo "⚠️  ~/.local/bin não está no PATH"; \
-		$(MAKE) add_to_path; \
-	fi
-
-# Adicionar ao PATH
-add_to_path:
-	@echo "📝 Adicionando ~/.local/bin ao PATH..."
-	@if [ -f "$$HOME/.bashrc" ]; then \
-		if ! grep -q "\.local/bin" "$$HOME/.bashrc"; then \
-			echo 'export PATH="$$HOME/.local/bin:$$PATH"' >> $$HOME/.bashrc; \
-			echo "✅ Adicionado ao .bashrc"; \
-		else \
-			echo "ℹ️  Já configurado no .bashrc"; \
-		fi; \
-	fi
-	@if [ -f "$$HOME/.zshrc" ]; then \
-		if ! grep -q "\.local/bin" "$$HOME/.zshrc"; then \
-			echo 'export PATH="$$HOME/.local/bin:$$PATH"' >> $$HOME/.zshrc; \
-			echo "✅ Adicionado ao .zshrc"; \
-		else \
-			echo "ℹ️  Já configurado no .zshrc"; \
-		fi; \
-	fi
-	@if [ -f "$$HOME/.config/fish/config.fish" ]; then \
-		if ! grep -q "\.local/bin" "$$HOME/.config/fish/config.fish"; then \
-			if command -v fish_add_path >/dev/null 2>&1; then \
-				echo 'fish_add_path ~/.local/bin' >> $$HOME/.config/fish/config.fish; \
-			else \
-				echo 'set -gx PATH $$HOME/.local/bin $$PATH' >> $$HOME/.config/fish/config.fish; \
-			fi; \
-			echo "✅ Adicionado ao config.fish"; \
-		else \
-			echo "ℹ️  Já configurado no config.fish"; \
-		fi; \
-	fi
-	@echo ""
-	@echo "🔄 Reinicie o terminal ou execute:"
-	@echo "   source ~/.bashrc 2>/dev/null || source ~/.zshrc 2>/dev/null || source ~/.config/fish/config.fish 2>/dev/null"
+install:
+	@bash scripts/install.sh
 
 # Desinstalar
 uninstall:

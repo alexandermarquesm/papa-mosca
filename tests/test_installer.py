@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import tempfile
 import unittest
 
@@ -16,5 +17,72 @@ class InstallerTests(unittest.TestCase):
                 nim.chmod(0o755)
                 result = subprocess.run(['bash', str(ROOT / 'scripts/check-nim.sh')], env=env, capture_output=True, text=True)
                 self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.home = Path(self.temp.name) / 'home space'
+        self.home.mkdir()
+        self.bin = Path(self.temp.name) / 'commands'
+        self.bin.mkdir()
+        for cmd in ['bash', 'dirname', 'sed', 'mkdir', 'mktemp', 'cp', 'rm', 'mv', 'install']:
+            (self.bin / cmd).symlink_to(shutil.which(cmd))
+        self.command('nim', 'echo "Nim Compiler Version 2.4.0"')
+        self.command('chromium', 'exit 0')
+        self.command('quickshell', 'exit 0')
+        self.command('make', 'exit "${FAKE_BUILD_EXIT:-0}"')
+        self.env = dict(os.environ, HOME=str(self.home), PATH=str(self.bin), SHELL='/bin/bash')
+
+    def command(self, name, body):
+        path = self.bin / name
+        path.write_text('#!/bin/bash\n' + body + '\n')
+        path.chmod(0o755)
+
+    def install(self, *args, env=None):
+        return subprocess.run(['/bin/bash', str(ROOT / 'install.sh'), *args], cwd='/tmp', env=env or self.env, capture_output=True, text=True)
+
+    def test_missing_gui_requires_explicit_cli_mode(self):
+        (self.bin / 'quickshell').unlink()
+        result = self.install()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Quickshell', result.stderr)
+        self.assertFalse((self.home / '.local/bin/papa-mosca').exists())
+        result = self.install('--cli-only')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.home / '.local/bin/papa-mosca').exists())
+        self.assertFalse((self.home / '.local/share/applications/papa-mosca-manager.desktop').exists())
+
+    def test_install_and_reinstall_without_changing_shell(self):
+        rc = self.home / '.bashrc'
+        rc.write_text('# user config\n')
+        result = self.install()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(rc.read_text(), '# user config\n')
+        desktop = self.home / '.local/share/applications/papa-mosca-manager.desktop'
+        self.assertIn('Exec="' + str(self.home / '.local/bin/papa-mosca') + '" --gui', desktop.read_text())
+        self.assertEqual(self.install().returncode, 0)
+
+    def test_build_failure_preserves_existing_installation(self):
+        bin_target = self.home / '.local/bin/papa-mosca'
+        bin_target.parent.mkdir(parents=True)
+        bin_target.write_text('old binary')
+        result = self.install(env=dict(self.env, FAKE_BUILD_EXIT='1'))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(bin_target.read_text(), 'old binary')
+
+    def test_failed_replacement_restores_existing_files(self):
+        bin_target = self.home / '.local/bin/papa-mosca'
+        desktop = self.home / '.local/share/applications/papa-mosca-manager.desktop'
+        bin_target.parent.mkdir(parents=True)
+        desktop.parent.mkdir(parents=True)
+        bin_target.write_text('old binary')
+        desktop.write_text('old desktop')
+        (self.bin / 'mv').unlink()
+        self.command('mv', 'case "$*" in *manager.desktop*) exit 1;; *) exec /usr/bin/mv "$@";; esac')
+        result = self.install()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(bin_target.read_text(), 'old binary')
+        self.assertEqual(desktop.read_text(), 'old desktop')
+
 
 if __name__ == '__main__': unittest.main()
