@@ -52,6 +52,20 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue((self.home / '.local/bin/papa-mosca').exists())
         self.assertFalse((self.home / '.local/share/applications/papa-mosca-manager.desktop').exists())
 
+    def test_missing_chromium_does_not_install(self):
+        (self.bin / 'chromium').unlink()
+        result = self.install()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Chromium', result.stderr)
+        self.assertFalse((self.home / '.local/bin/papa-mosca').exists())
+
+    def test_unsupported_nim_does_not_install(self):
+        self.command('nim', 'echo "Nim Compiler Version 1.6.20"')
+        result = self.install()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Nim', result.stderr)
+        self.assertFalse((self.home / '.local/bin/papa-mosca').exists())
+
     def test_install_and_reinstall_without_changing_shell(self):
         rc = self.home / '.bashrc'
         rc.write_text('# user config\n')
