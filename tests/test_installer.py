@@ -85,4 +85,33 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(desktop.read_text(), 'old desktop')
 
 
+    def test_uninstall_preserves_profiles_and_app_shortcuts(self):
+        self.assertEqual(self.install().returncode, 0)
+        app_dir = self.home / '.local/share/applications'
+        shortcut = app_dir / 'papa-mosca-example.desktop'
+        shortcut.write_text('example')
+        profile = self.home / '.config/papa-mosca/profiles/example'
+        profile.mkdir(parents=True)
+        (profile / 'session').write_text('data')
+        result = subprocess.run(['/bin/bash', str(ROOT / 'scripts/uninstall.sh')], env=self.env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((app_dir / 'papa-mosca-manager.desktop').exists())
+        self.assertFalse((self.home / '.local/bin/papa-mosca').exists())
+        self.assertTrue(shortcut.exists())
+        self.assertEqual((profile / 'session').read_text(), 'data')
+        self.assertIn('reinstalação', result.stdout)
+
+    def test_purge_removes_only_project_data(self):
+        self.assertEqual(self.install().returncode, 0)
+        app_dir = self.home / '.local/share/applications'
+        (app_dir / 'papa-mosca-example.desktop').write_text('example')
+        other = app_dir / 'other.desktop'
+        other.write_text('other')
+        result = subprocess.run(['/bin/bash', str(ROOT / 'scripts/uninstall.sh'), '--purge'], env=self.env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.home / '.config/papa-mosca').exists())
+        self.assertFalse((app_dir / 'papa-mosca-example.desktop').exists())
+        self.assertTrue(other.exists())
+
+
 if __name__ == '__main__': unittest.main()
