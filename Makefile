@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: build install uninstall clean dist help dev debug release purge check_path add_to_path check_chromium check_nim check_deps
+.PHONY: build install uninstall clean dist help dev debug release purge check_nim
 
 # Configurações
 APP_NAME = papa-mosca

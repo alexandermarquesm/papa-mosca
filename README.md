@@ -18,7 +18,15 @@ sudo pacman -Syu nim chromium quickshell
 ./install.sh
 ```
 
-Ou execute `make build` para compilar e `make install` para instalar em `~/.local/bin`. O instalador informa se o Chromium estiver ausente. Ele é obrigatório para executar os aplicativos.
+O instalador apresenta o estado das dependências e interrompe a instalação com instruções caso alguma esteja ausente. Ele instala o executável em `~/.local/bin` e não altera automaticamente os arquivos de configuração do shell. Para compilar sem instalar, execute `make build`.
+
+Para instalar apenas a interface de terminal, sem o Quickshell:
+
+```bash
+./install.sh --cli-only
+```
+
+Nesse modo, o atalho gráfico do gerenciador não é instalado. Para habilitá-lo mais tarde, instale o Quickshell e execute `./install.sh` novamente. O Chromium continua obrigatório para abrir os aplicativos.
 
 ## Interface gráfica
 
@@ -55,7 +63,7 @@ A criação e edição aceitam `--width`, `--height` e `--icon`; na edição tam
 - Atalhos: `~/.local/share/applications/`
 - Ícones baixados: `~/.local/share/papa-mosca/icons/`
 
-Use `make uninstall` para remover o executável; o comando pergunta sobre os dados. `make purge` apaga também as configurações e os perfis.
+Use `make uninstall` para remover o executável e o atalho do gerenciador, preservando configurações, perfis e atalhos dos aplicativos. Os atalhos preservados voltarão a funcionar após a reinstalação. `make purge` remove também configurações, perfis e atalhos dos aplicativos, incluindo sessões e logins. Ícones instalados anteriormente no tema do sistema podem permanecer.
 
 ## Desenvolvimento
 
