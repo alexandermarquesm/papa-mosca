@@ -38,6 +38,17 @@ class CliTest(unittest.TestCase):
         self.assertFalse(desktop.exists())
         self.assertTrue((self.home / '.config/papa-mosca/profiles/example').exists())
 
+    def test_edit_and_delete_profile(self):
+        self.assertEqual(self.call('--create', 'Example', 'https://example.org', '--icon', 'web-browser').returncode, 0)
+        self.assertEqual(self.call('--run', 'Example').returncode, 0)
+        result = self.call('--edit', 'Example', '--name', 'New Name', '--url', 'https://example.com', '--width', '900')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.home / '.config/papa-mosca/profiles/new name').exists())
+        self.assertFalse((self.home / '.local/share/applications/papa-mosca-example.desktop').exists())
+        self.assertTrue((self.home / '.local/share/applications/papa-mosca-new-name.desktop').exists())
+        self.assertEqual(self.call('--remove', 'New Name', '--delete-data').returncode, 0)
+        self.assertFalse((self.home / '.config/papa-mosca/profiles/new name').exists())
+
     def test_invalid_input_and_collision(self):
         self.assertNotEqual(self.call('--create', '../bad', 'https://example.org').returncode, 0)
         self.assertNotEqual(self.call('--create', 'Bad', 'file:///etc/passwd').returncode, 0)
