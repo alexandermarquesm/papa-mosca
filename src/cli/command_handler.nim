@@ -5,6 +5,7 @@ import ../core/app_runner
 import ../core/desktop_integration
 import ../utils/file_utils
 import ./help_displayer
+import ./gui
 
 
 proc listApps*() =
@@ -139,6 +140,8 @@ proc handleCommand*(args: seq[string]) =
     return
 
   case args[0]:
+  of "--gui":
+    showGui()
   of "--help", "-h":
     showHelp()
   of "--version", "-v":

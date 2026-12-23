@@ -49,6 +49,14 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.call('--remove', 'New Name', '--delete-data').returncode, 0)
         self.assertFalse((self.home / '.config/papa-mosca/profiles/new name').exists())
 
+    def test_gui_create_flow(self):
+        zenity = self.bin / 'zenity'
+        zenity.write_text("#!/bin/sh\nstate=\"$HOME/gui-step\"\nn=$(cat \"$state\" 2>/dev/null || echo 0)\nn=$((n+1))\necho $n > \"$state\"\ncase $n in 1) echo 'Criar aplicativo';; 2) echo 'GuiApp|https://example.org|web-browser';; 3) :;; *) exit 1;; esac\n")
+        zenity.chmod(0o755)
+        result = self.call('--gui')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.home / '.local/share/applications/papa-mosca-guiapp.desktop').exists())
+
     def test_invalid_input_and_collision(self):
         self.assertNotEqual(self.call('--create', '../bad', 'https://example.org').returncode, 0)
         self.assertNotEqual(self.call('--create', 'Bad', 'file:///etc/passwd').returncode, 0)
