@@ -12,11 +12,15 @@ COMANDOS PRINCIPAIS:
   --run, -r <nome_do_app>          Abrir app (explícito)
   --create, --add <nome> <url>     Criar novo app
   --list, -l                       Listar todos os apps
-  --remove, -rm <nome_do_app>      Remover app
+  --gui                            Abrir interface gráfica (Zenity)
+  --edit <nome> [opções]           Editar app existente
+  --remove, -rm <nome_do_app>      Remover app (opcional: --delete-data)
   --version, -v                    Mostrar versão
   --help, -h                       Mostrar esta ajuda
 
-OPÇÕES PARA CRIAR APPS:
+OPÇÕES PARA CRIAR OU EDITAR APPS:
+  --name NOME                      Novo nome (edição)
+  --url URL                        Novo endereço (edição)
   -w, --width LARGURA              Largura da janela (padrão: 1200)
   -h, --height ALTURA              Altura da janela (padrão: 800)
   -i, --icon ICONE                 Ícone personalizado

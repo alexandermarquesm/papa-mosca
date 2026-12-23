@@ -59,6 +59,8 @@ check_nim:
 # Verificar Chromium
 check_chromium:
 	@echo "🔍 Verificando Chromium..."
+	@echo "ℹ️  O Papa-Mosca precisa do Chromium para abrir os sites em janelas próprias."
+	@echo "ℹ️  Ele foi escolhido para manter a aplicação enxuta; o consumo depende do site e do sistema."
 	@if command -v chromium >/dev/null 2>&1; then \
 		echo "✅ Chromium encontrado"; \
 	else \
@@ -72,8 +74,8 @@ check_chromium:
 			read -p "❓ Deseja tentar instalar o Chromium agora via pacman? [Y/n] " ans; \
 			case "$$ans" in \
 				[Nn]*) \
-					echo "⚠️  O Papa-Mosca continuará a instalação, mas não funcionará sem o Chromium."; \
-					echo "💡 Instale manualmente depois com: sudo pacman -S chromium"; \
+					echo "❌ O Papa-Mosca precisa do Chromium para funcionar."; \
+					echo "💡 Instale manualmente com: sudo pacman -S chromium"; exit 1; \
 					;; \
 				*) \
 					echo "📦 Instalando Chromium..."; \
@@ -81,20 +83,20 @@ check_chromium:
 						echo "✅ Chromium instalado com sucesso!"; \
 					else \
 						echo "❌ Falha na instalação do Chromium. Execute manualmente:"; \
-						echo "   sudo pacman -S chromium"; \
+						echo "   sudo pacman -S chromium"; exit 1; \
 					fi; \
 					;; \
 			esac; \
 		elif command -v apt-get >/dev/null 2>&1; then \
 			echo "📦 Para instalar no Ubuntu/Debian:"; \
 			echo "   sudo apt install -y chromium-browser"; \
-			echo "💡 Instale manualmente depois."; \
+			echo "💡 Instale o Chromium e tente novamente."; exit 1; \
 		elif command -v dnf >/dev/null 2>&1; then \
 			echo "📦 Para instalar no Fedora:"; \
 			echo "   sudo dnf install -y chromium"; \
-			echo "💡 Instale manualmente depois."; \
+			echo "💡 Instale o Chromium e tente novamente."; exit 1; \
 		else \
-			echo "💡 Instale o pacote 'chromium' usando o gerenciador de pacotes do seu sistema."; \
+			echo "💡 Instale o pacote 'chromium' usando o gerenciador de pacotes do seu sistema."; exit 1; \
 		fi; \
 	fi
 
@@ -117,6 +119,9 @@ install: check_deps build
 	
 	# Instalar binário
 	install -m 755 $(BUILD_DIR)/$(APP_NAME) $(INSTALL_DIR)/$(APP_NAME)
+	mkdir -p "$(DESKTOP_DIR)"
+	printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Papa Mosca' 'Comment=Gerenciar aplicativos web' 'Exec=$(INSTALL_DIR)/papa-mosca --gui' 'Icon=applications-internet' 'Terminal=false' 'Categories=Network;Utility;' > "$(DESKTOP_DIR)/papa-mosca-manager.desktop"
+	@if ! command -v zenity >/dev/null 2>&1; then echo "ℹ️  Instale o Zenity para usar a interface gráfica (papa-mosca --gui)."; fi
 	
 	@echo "✅ $(APP_NAME) instalado em $(INSTALL_DIR)"
 	@echo "🔍 Detectado shell: $$(basename "$$SHELL")"

@@ -1,235 +1,73 @@
-Vou melhorar seu README.md para ficar mais profissional e claro:
+# Papa Mosca 🕷️
 
-# Papa-Mosca 🕷️
+O Papa Mosca abre sites em janelas próprias do Chromium e cria atalhos no menu de aplicativos do Linux. Ele oferece gerenciamento por terminal e uma interface gráfica simples.
 
-**Transforme qualquer site em um app desktop nativo com um comando!**
+Cada aplicativo usa um perfil Chromium separado, com seus próprios cookies, sessões e extensões. Os dados do Zen ou de outro navegador não são importados automaticamente. O Papa Mosca usa o modo `--app`: abrir um site dessa forma não garante instalação de PWA nem funcionamento offline.
 
-Papa-Mosca é uma ferramenta leve e poderosa que converte aplicações web em aplicações desktop nativas, criando ícones automáticos e integração perfeita com seu sistema.
+## Requisitos
 
-## ✨ Por que Papa-Mosca?
+- Linux com suporte a arquivos `.desktop`.
+- **Chromium**, disponível no comando `chromium`: necessário para executar os aplicativos. Foi escolhido para manter a solução enxuta; o consumo real depende do site e do sistema.
+- Nim 2.0 ou superior para compilar.
+- Zenity para a interface gráfica; a linha de comando funciona sem ele.
 
-Assim como a **aranha papa-moscas** captura suas presas com precisão, nossa ferramenta "captura" sites e os transforma em apps desktop de forma instantânea e eficiente!
-
-### 🎯 Características Principais
-
-- ⚡ **Conversão instantânea** - Transforme sites em apps com um comando
-- 🖼️ **Ícones inteligentes** - Baixados automaticamente com alta qualidade
-- 🏠 **Integração nativa** - Apps aparecem no menu de aplicações
-- 🎨 **Otimizado para Wayland** - Funciona perfeitamente com Hyprland e compositors modernos
-- 🚀 **CLI poderosa** - Gerenciamento rápido via terminal
-- 🔧 **Zero configuração** - Funciona imediatamente após instalação
-- 📱 **Performance otimizada** - Usa Chromium em modo app ultra-eficiente
-
-## 🚀 Instalação Rápida
-
-### 🐧 Arch Linux (Recomendado)
+No Arch Linux:
 
 ```bash
-# Clone o repositório
-git clone https://github.com/alexandermarquesm/papa-mosca.git
-cd papa-mosca
-
-# Instalação automática (recomendado)
+sudo pacman -Syu nim chromium zenity
 ./install.sh
 ```
 
-### ⚙️ Instalação Manual
+Ou execute `make build` para compilar e `make install` para instalar em `~/.local/bin`. O instalador informa se o Chromium estiver ausente. Ele é obrigatório para executar os aplicativos.
+
+## Interface gráfica
+
+Abra **Papa Mosca** no menu ou execute:
 
 ```bash
-# Clone o projeto
-git clone https://github.com/alexandermarquesm/papa-mosca.git
-cd papa-mosca
-
-# Compilar
-make build
-
-# Instalar
-make install
+papa-mosca --gui
 ```
 
-### 📋 Pré-requisitos
+A interface permite criar, abrir, editar e remover aplicativos. A remoção pela interface mantém os dados do perfil.
 
-- **Nim** (>= 2.0.0) - [Instalação](https://nim-lang.org/install.html)
-- **Chromium** ou Google Chrome
-- **Linux** com suporte a XDG Desktop Entries
-
-## 📖 Como Usar
-
-### 🆕 Criar um novo app:
+## Terminal
 
 ```bash
-# Apps de mensagens
-papa-mosca --create WhatsApp https://web.whatsapp.com
-papa-mosca --create Telegram https://web.telegram.org
-
-# Apps de produtividade
-papa-mosca --create Notion https://notion.so
-papa-mosca --create "Meu Gmail" https://gmail.com
-
-# Apps de entretenimento
-papa-mosca --create Spotify https://open.spotify.com
-papa-mosca --create YouTube https://youtube.com
-```
-
-### 🔧 Gerenciar seus apps:
-
-```bash
-# Listar todos os apps criados
+papa-mosca --create YouTube https://www.youtube.com/
+papa-mosca --create MeuApp https://example.com --icon /caminho/icone.png
 papa-mosca --list
-
-# Executar um app
-papa-mosca WhatsApp
-papa-mosca --run Notion
-
-# Remover um app
-papa-mosca --remove WhatsApp
+papa-mosca --run YouTube
+papa-mosca --edit YouTube --name Video --url https://www.youtube.com/ --width 1000 --height 700
+papa-mosca --remove Video
 ```
 
-### ⚡ Opções avançadas:
+Nomes aceitam letras ASCII, números, espaços, hífens e sublinhados. A remoção normal preserva o perfil. Para remover **também os dados do perfil**, incluindo sessões e logins:
 
 ```bash
-# Tamanho personalizado da janela
-papa-mosca --create Notion https://notion.so -w 800 -h 600
-
-# Ícone personalizado
-papa-mosca --create YouTube https://youtube.com -i /caminho/para/icone.png
-
-# Ou use um ícone do sistema
-papa-mosca --create Spotify https://spotify.com -i spotify
+papa-mosca --remove Video --delete-data
 ```
 
-## 🎯 Exemplos Práticos
+A criação e edição aceitam `--width`, `--height` e `--icon`; na edição também é possível usar `--name` e `--url`. O ícone pode ser um caminho absoluto ou nome de ícone do tema. Sem ícone personalizado, o aplicativo tenta ícones informados pelo site, inclusive no manifesto, e depois o serviço de favicons do Google. Isso envia o domínio consultado ao Google. Se falhar, usa um ícone padrão.
 
-| Comando                                                         | Resultado                   |
-| --------------------------------------------------------------- | --------------------------- |
-| `papa-mosca --create WhatsApp https://web.whatsapp.com`         | App do WhatsApp no menu     |
-| `papa-mosca --create Gmail https://gmail.com`                   | Gmail como app nativo       |
-| `papa-mosca --create Spotify https://spotify.com -w 800 -h 600` | Spotify em janela compacta  |
-| `papa-mosca --list`                                             | Lista todos os apps criados |
-| `papa-mosca WhatsApp`                                           | Abre o app do WhatsApp      |
+## Arquivos
 
-## 🛠️ Comandos Disponíveis
+- Configuração e perfis: `~/.config/papa-mosca/`
+- Atalhos: `~/.local/share/applications/`
+- Ícones baixados: `~/.local/share/papa-mosca/icons/`
+
+Use `make uninstall` para remover o executável; o comando pergunta sobre os dados. `make purge` apaga também as configurações e os perfis.
+
+## Desenvolvimento
 
 ```bash
-# Comandos básicos
-papa-mosca <nome_do_app>           # Abrir app existente
-papa-mosca --run <nome_do_app>     # Abrir app (explícito)
-papa-mosca --create <nome> <url>   # Criar novo app
-papa-mosca --list                  # Listar todos os apps
-papa-mosca --remove <nome_do_app>  # Remover app
-
-# Informações
-papa-mosca --version               # Mostrar versão
-papa-mosca --help                  # Mostrar ajuda completa
+make build
+python3 -m unittest discover -s tests -v
 ```
 
-## ⚙️ Opções para `--create`
+Um dos testes de ícones usa um servidor local e precisa de permissão para abrir sockets. O teste é ignorado se o ambiente bloquear sockets.
 
-| Opção                 | Descrição                                        | Padrão     |
-| --------------------- | ------------------------------------------------ | ---------- |
-| `-w, --width LARGURA` | Largura da janela                                | 1200       |
-| `-h, --height ALTURA` | Altura da janela                                 | 800        |
-| `-i, --icon ICONE`    | Ícone personalizado (caminho ou nome do sistema) | Automático |
+## Limitações e próximos passos
 
-## 🏗️ Estrutura do Projeto
+O suporte a instalação de PWAs com manifesto e a navegadores baseados em Firefox requer pesquisa e implementação adicionais. Em particular, trocar o runtime do PWAsForFirefox pelo Zen apresentou problemas com perfis em um teste; isso não é uma integração suportada pelo Papa Mosca. Os atalhos dependem da integração do ambiente gráfico e podem se comportar de modo diferente em cada desktop.
 
-```
-papa-mosca/
-├── src/
-│   ├── main.nim                    # Ponto de entrada da aplicação
-│   ├── core/                       # Núcleo da aplicação
-│   │   ├── config.nim              # Gerenciamento de configurações
-│   │   ├── app_runner.nim          # Executor de aplicações
-│   │   └── desktop_integration.nim # Integração com desktop
-│   ├── utils/                      # Utilitários
-│   │   ├── file_utils.nim          # Operações de arquivo
-│   │   └── web_utils.nim           # Operações web e download de ícones
-│   ├── models/                     # Modelos de dados
-│   │   └── app_config.nim          # Definições de configuração
-│   └── cli/                        # Interface de linha de comando
-│       ├── command_handler.nim     # Manipulador de comandos
-│       └── help_displayer.nim      # Sistema de ajuda
-├── Makefile                        # Build e instalação
-├── install.sh                      # Instalador automático
-└── README.md                       # Documentação
-```
-
-## 🔧 Desenvolvimento
-
-### 🛠️ Compilar:
-
-```bash
-make build          # Build de release
-make dev            # Build de desenvolvimento
-make debug          # Build com informações de debug
-```
-
-### 🧹 Manutenção:
-
-```bash
-make clean          # Limpar arquivos de build
-make uninstall      # Remover binário (pergunta sobre configurações)
-make purge          # Remover TUDO (binário + configurações + apps)
-```
-
-### 📦 Distribuição:
-
-```bash
-make dist           # Criar pacote de distribuição
-```
-
-## 🤝 Contribuindo
-
-Contribuições são bem-vindas! Para contribuir:
-
-1. **Fork** o projeto
-2. Crie uma **branch** para sua feature (`git checkout -b feature/AmazingFeature`)
-3. **Commit** suas mudanças (`git commit -m 'Add some AmazingFeature'`)
-4. **Push** para a branch (`git push origin feature/AmazingFeature`)
-5. Abra um **Pull Request**
-
-## 📝 Licença
-
-Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para detalhes.
-
-## 🐛 Reportar Problemas
-
-Encontrou um bug? Tem uma sugestão de melhoria?
-
-[Abra uma issue](https://github.com/alexandermarquesm/papa-mosca/issues) no GitHub!
-
-## 🌟 Agradecimentos
-
-- Desenvolvido em [Nim](https://nim-lang.org/) - linguagem eficiente e expressiva
-- Ícones por [Google Favicon Service](https://www.google.com/s2/favicons)
-- Integração com [XDG Desktop Specifications](https://specifications.freedesktop.org/)
-- Inspirado pela comunidade Arch Linux
-
-## ❓ FAQ
-
-### ❓ Onde os apps são instalados?
-
-- **Binário**: `~/.local/bin/papa-mosca`
-- **Configurações**: `~/.config/papa-mosca/`
-- **Desktop files**: `~/.local/share/applications/`
-- **Ícones**: `~/.local/share/papa-mosca/icons/`
-
-### ❓ Posso usar em outras distribuições Linux?
-
-Sim! Funciona em qualquer distribuição que suporte:
-
-- Nim compiler
-- Chromium/Chrome
-- XDG Desktop Entries
-
-### ❓ Como desinstalar completamente?
-
-```bash
-make purge
-```
-
----
-
-**Papa-Mosca** - Transformando a web em apps desktop com a precisão de uma aranha! 🕷️✨
-
-> **💡 Dica**: Após a instalação, seus apps aparecerão automaticamente no menu de aplicações do seu sistema!
+Licença: MIT. Consulte [LICENSE](LICENSE).
