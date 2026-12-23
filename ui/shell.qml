@@ -201,6 +201,38 @@ ShellRoot {
                 Text { Layout.fillWidth: true; Layout.topMargin: 12; visible: root.notice.length > 0; text: root.notice; color: root.failed ? "#ffb4ab" : root.accent; font.pixelSize: 12; wrapMode: Text.Wrap }
             }
         }
+        // A tela de abertura cobre a janela enquanto a biblioteca carrega.
+        Rectangle {
+            id: splash
+            anchors.fill: parent
+            z: 1000
+            color: "#000000"
+            visible: opacity > 0
+            focus: visible
+            Keys.onPressed: event => { event.accepted = true }
+            MouseArea { anchors.fill: parent }
+
+            Image {
+                id: splashLogo
+                anchors.centerIn: parent
+                width: Math.min(220, parent.width * 0.3)
+                height: width
+                fillMode: Image.PreserveAspectFit
+                source: "file://" + Quickshell.env("PAPA_MOSCA_LOGO")
+                opacity: 0
+                scale: 0.92
+            }
+
+            SequentialAnimation {
+                running: true
+                ParallelAnimation {
+                    NumberAnimation { target: splashLogo; property: "opacity"; to: 1; duration: 420; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: splashLogo; property: "scale"; to: 1; duration: 520; easing.type: Easing.OutCubic }
+                }
+                PauseAnimation { duration: 1380 }
+                NumberAnimation { target: splash; property: "opacity"; to: 0; duration: 480; easing.type: Easing.InOutCubic }
+            }
+        }
         Dialog {
             id: form
             anchors.centerIn: parent; width: Math.min(520, window.width - 48); modal: true; padding: 24
