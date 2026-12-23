@@ -134,7 +134,31 @@ ShellRoot {
                     PillButton { text: "+  Novo aplicativo"; primary: true; onClicked: root.showForm("") }
                 }
                 Item { Layout.preferredHeight: 30 }
-                Field { id: search; Layout.fillWidth: true; placeholderText: "⌕   Buscar aplicativos"; onTextChanged: root.query = text.toLowerCase() }
+                Field {
+                    id: search
+                    Layout.fillWidth: true
+                    leftPadding: 42
+                    placeholderText: "Buscar aplicativos"
+                    onTextChanged: root.query = text.toLowerCase()
+
+                    Canvas {
+                        width: 18; height: 18
+                        anchors.left: parent.left; anchors.leftMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        onPaint: {
+                            const ctx = getContext("2d")
+                            ctx.reset()
+                            ctx.strokeStyle = "#9da6b5"
+                            ctx.lineWidth = 1.7
+                            ctx.lineCap = "round"
+                            ctx.beginPath()
+                            ctx.arc(7.5, 7.5, 5, 0, 2 * Math.PI)
+                            ctx.moveTo(11.2, 11.2)
+                            ctx.lineTo(15.5, 15.5)
+                            ctx.stroke()
+                        }
+                    }
+                }
                 Item { Layout.preferredHeight: 26 }
                 RowLayout { Layout.fillWidth: true
                     Text { text: "APLICATIVOS"; color: root.muted; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1.3 }
