@@ -40,3 +40,5 @@ Thumbs.db
 
 # Arquivos de usuário (não versionar configurações pessoais)
 /.local/
+# Python test cache
+__pycache__/

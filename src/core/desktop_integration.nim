@@ -82,7 +82,7 @@ StartupWMClass={chromeWmClass}
   # Instalar ícones no tema padrão do sistema (hicolor) para docks e bars
   let hicolorDir = HOME_DIR / ".local" / "share" / "icons" / "hicolor" / "256x256" / "apps"
   createDir(hicolorDir)
-  if iconPath != DEFAULT_ICON and fileExists(iconPath):
+  if iconPath != DEFAULT_ICON and fileExists(iconPath) and iconPath.toLowerAscii().endsWith(".png"):
     try:
       copyFile(iconPath, hicolorDir / (chromeWmClass & ".png"))
       copyFile(iconPath, hicolorDir / (appName.toLowerAscii() & ".png"))
@@ -95,7 +95,7 @@ StartupWMClass={chromeWmClass}
   discard execShellCmd(updateCmd)
 
   # Atualizar cache de ícones se necessário
-  if iconPath != DEFAULT_ICON and fileExists(iconPath):
+  if iconPath != DEFAULT_ICON and fileExists(iconPath) and iconPath.toLowerAscii().endsWith(".png"):
     echo "🔄 Atualizando cache de ícones..."
     discard execShellCmd("gtk-update-icon-cache -f -t " & HOME_DIR / ".local/share/icons/hicolor")
 
