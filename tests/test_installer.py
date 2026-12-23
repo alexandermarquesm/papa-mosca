@@ -74,6 +74,9 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(rc.read_text(), '# user config\n')
         desktop = self.home / '.local/share/applications/papa-mosca-manager.desktop'
         self.assertIn('Exec="' + str(self.home / '.local/bin/papa-mosca') + '" --gui', desktop.read_text())
+        self.assertIn('Icon=papa-mosca', desktop.read_text())
+        icon = self.home / '.local/share/icons/hicolor/512x512/apps/papa-mosca.png'
+        self.assertEqual(icon.read_bytes(), (ROOT / 'assets/papa-mosca.png').read_bytes())
         self.assertEqual(self.install().returncode, 0)
 
     def test_build_failure_preserves_existing_installation(self):
@@ -91,12 +94,16 @@ class InstallerTests(unittest.TestCase):
         desktop.parent.mkdir(parents=True)
         bin_target.write_text('old binary')
         desktop.write_text('old desktop')
+        icon = self.home / '.local/share/icons/hicolor/512x512/apps/papa-mosca.png'
+        icon.parent.mkdir(parents=True)
+        icon.write_bytes(b'old icon')
         (self.bin / 'mv').unlink()
         self.command('mv', 'case "$*" in *manager.desktop*) exit 1;; *) exec /usr/bin/mv "$@";; esac')
         result = self.install()
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(bin_target.read_text(), 'old binary')
         self.assertEqual(desktop.read_text(), 'old desktop')
+        self.assertEqual(icon.read_bytes(), b'old icon')
 
 
     def test_uninstall_preserves_profiles_and_app_shortcuts(self):
@@ -111,6 +118,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((app_dir / 'papa-mosca-manager.desktop').exists())
         self.assertFalse((self.home / '.local/bin/papa-mosca').exists())
+        self.assertFalse((self.home / '.local/share/icons/hicolor/512x512/apps/papa-mosca.png').exists())
         self.assertTrue(shortcut.exists())
         self.assertEqual((profile / 'session').read_text(), 'data')
         self.assertIn('reinstalação', result.stdout)

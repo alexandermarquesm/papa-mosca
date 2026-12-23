@@ -43,33 +43,44 @@ bin_dir="$HOME/.local/bin"
 applications_dir="$HOME/.local/share/applications"
 bin_target="$bin_dir/papa-mosca"
 desktop_target="$applications_dir/papa-mosca-manager.desktop"
+icon_target="$HOME/.local/share/icons/hicolor/512x512/apps/papa-mosca.png"
 if [[ "$bin_target" == *$'\n'* || "$bin_target" == *$'\r'* ]]; then
     echo '❌ O caminho de instalação contém caracteres não suportados.' >&2; exit 1
 fi
-mkdir -p "$bin_dir" "$applications_dir" "$HOME/.config/papa-mosca/profiles"
+mkdir -p "$bin_dir" "$applications_dir" "$(dirname "$icon_target")" "$HOME/.config/papa-mosca/profiles"
 work=$(mktemp -d "$HOME/.local/papa-mosca-install.XXXXXXXX")
-had_bin=false; had_desktop=false; finished=false
+had_bin=false; had_desktop=false; had_icon=false; finished=false
 [[ -e "$bin_target" ]] && { cp -p -- "$bin_target" "$work/bin.old"; had_bin=true; }
 [[ -e "$desktop_target" ]] && { cp -p -- "$desktop_target" "$work/desktop.old"; had_desktop=true; }
+[[ -e "$icon_target" ]] && { cp -p -- "$icon_target" "$work/icon.old"; had_icon=true; }
 rollback() {
     local code=$?
     if ! $finished; then
         echo '❌ Instalação interrompida; restaurando os arquivos anteriores.' >&2
         if $had_bin; then cp -p -- "$work/bin.old" "$bin_target" || echo '❌ Falha ao restaurar o executável.' >&2; else rm -f -- "$bin_target"; fi
         if $had_desktop; then cp -p -- "$work/desktop.old" "$desktop_target" || echo '❌ Falha ao restaurar o atalho.' >&2; else rm -f -- "$desktop_target"; fi
+        if $had_icon; then cp -p -- "$work/icon.old" "$icon_target" || echo '❌ Falha ao restaurar o ícone.' >&2; else rm -f -- "$icon_target"; fi
     fi
     rm -rf -- "$work"
     exit "$code"
 }
 trap rollback EXIT
 install -m 755 build/papa-mosca "$work/papa-mosca"
+install -m 644 assets/papa-mosca.png "$work/papa-mosca.png"
 if ! $cli_only; then
     escaped=${bin_target//\\/\\\\}; escaped=${escaped//\"/\\\"}; escaped=${escaped//\$/\\\$}; escaped=${escaped//\`/\\\`}; escaped=${escaped//%/%%}
-    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Papa Mosca' 'Comment=Gerenciar aplicativos web' "Exec=\"$escaped\" --gui" 'Icon=applications-internet' 'Terminal=false' 'Categories=Utility;' > "$work/manager.desktop"
+    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Papa Mosca' 'Comment=Gerenciar aplicativos web' "Exec=\"$escaped\" --gui" 'Icon=papa-mosca' 'Terminal=false' 'Categories=Utility;' > "$work/manager.desktop"
 fi
 mv -f -- "$work/papa-mosca" "$bin_target"
+mv -f -- "$work/papa-mosca.png" "$icon_target"
 if $cli_only; then rm -f -- "$desktop_target"; else mv -f -- "$work/manager.desktop" "$desktop_target"; fi
 finished=true
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
+fi
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$applications_dir" >/dev/null 2>&1 || true
+fi
 printf '\n✅ Papa Mosca instalado em %s\n' "$bin_target"
 if $cli_only; then echo 'ℹ️  Modo somente terminal: nenhum atalho do gerenciador foi instalado.'; else echo '✦ Abra Papa Mosca pelo menu de aplicativos.'; fi
 case ":$PATH:" in

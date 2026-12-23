@@ -53,7 +53,7 @@ class CliTest(unittest.TestCase):
 
     def test_gui_launches_quickshell_with_embedded_qml(self):
         quickshell = self.bin / 'quickshell'
-        quickshell.write_text('#!/bin/sh\nprintf "%s\n" "$@" > "$HOME/gui-args"\nprintf "%s" "$PAPA_MOSCA_BIN" > "$HOME/gui-bin"\n')
+        quickshell.write_text('#!/bin/sh\nprintf "%s\n" "$@" > "$HOME/gui-args"\nprintf "%s" "$PAPA_MOSCA_BIN" > "$HOME/gui-bin"\nprintf "%s" "$PAPA_MOSCA_LOGO" > "$HOME/gui-logo"\n')
         quickshell.chmod(0o755)
         result = self.call('--gui')
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -61,6 +61,7 @@ class CliTest(unittest.TestCase):
         self.assertEqual(args[0], '--path')
         self.assertIn('ShellRoot', Path(args[1]).read_text())
         self.assertEqual((self.home / 'gui-bin').read_text(), str(BINARY))
+        self.assertEqual(Path((self.home / 'gui-logo').read_text()).read_bytes(), (BINARY.parents[1] / 'assets/papa-mosca.png').read_bytes())
 
     def test_list_json(self):
         self.assertEqual(json.loads(self.call('--list-json').stdout), {})
