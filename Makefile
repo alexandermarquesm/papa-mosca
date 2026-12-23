@@ -101,7 +101,22 @@ check_chromium:
 	fi
 
 # Verificar todas as dependências
-check_deps: check_nim check_chromium
+check_quickshell:
+	@if command -v quickshell >/dev/null 2>&1; then \
+		echo "✅ Quickshell encontrado para a interface gráfica"; \
+	else \
+		echo "ℹ️  A interface gráfica usa Quickshell (Qt/QML), como o iNiR."; \
+		if command -v pacman >/dev/null 2>&1; then \
+			read -p "Instalar o Quickshell pelo pacman? [y/N] " ans; \
+			case "$$ans" in [Yy]*) sudo pacman -S --needed quickshell || exit 1 ;; *) echo "A interface gráfica só funcionará após instalar o Quickshell." ;; esac; \
+		elif command -v dnf >/dev/null 2>&1; then \
+			echo "Instale para usar a interface gráfica: sudo dnf install quickshell"; \
+		else \
+			echo "Instale o Quickshell para usar a interface gráfica: https://quickshell.org/docs/v0.3.2/guide/install-setup/"; \
+		fi; \
+	fi
+
+check_deps: check_nim check_chromium check_quickshell
 
 # Build
 build: check_nim
@@ -121,7 +136,6 @@ install: check_deps build
 	install -m 755 $(BUILD_DIR)/$(APP_NAME) $(INSTALL_DIR)/$(APP_NAME)
 	mkdir -p "$(DESKTOP_DIR)"
 	printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Papa Mosca' 'Comment=Gerenciar aplicativos web' 'Exec=$(INSTALL_DIR)/papa-mosca --gui' 'Icon=applications-internet' 'Terminal=false' 'Categories=Network;Utility;' > "$(DESKTOP_DIR)/papa-mosca-manager.desktop"
-	@if ! command -v zenity >/dev/null 2>&1; then echo "ℹ️  Instale o Zenity para usar a interface gráfica (papa-mosca --gui)."; fi
 	
 	@echo "✅ $(APP_NAME) instalado em $(INSTALL_DIR)"
 	@echo "🔍 Detectado shell: $$(basename "$$SHELL")"

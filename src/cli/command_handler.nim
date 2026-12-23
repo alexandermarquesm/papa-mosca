@@ -148,6 +148,11 @@ proc handleCommand*(args: seq[string]) =
     return
 
   case args[0]:
+  of "--list-json":
+    if fileExists(getConfigPath()):
+      echo $parseJson(readFile(getConfigPath()))
+    else:
+      echo "{}"
   of "--gui":
     showGui()
   of "--help", "-h":

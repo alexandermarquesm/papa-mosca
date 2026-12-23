@@ -51,13 +51,21 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.call('--remove', 'New Name', '--delete-data').returncode, 0)
         self.assertFalse((self.home / '.config/papa-mosca/profiles/new name').exists())
 
-    def test_gui_create_flow(self):
-        zenity = self.bin / 'zenity'
-        zenity.write_text("#!/bin/sh\nstate=\"$HOME/gui-step\"\nn=$(cat \"$state\" 2>/dev/null || echo 0)\nn=$((n+1))\necho $n > \"$state\"\ncase $n in 1) echo 'Criar aplicativo';; 2) echo 'GuiApp|https://example.org|web-browser';; 3) :;; *) exit 1;; esac\n")
-        zenity.chmod(0o755)
+    def test_gui_launches_quickshell_with_embedded_qml(self):
+        quickshell = self.bin / 'quickshell'
+        quickshell.write_text('#!/bin/sh\nprintf "%s\n" "$@" > "$HOME/gui-args"\nprintf "%s" "$PAPA_MOSCA_BIN" > "$HOME/gui-bin"\n')
+        quickshell.chmod(0o755)
         result = self.call('--gui')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue((self.home / '.local/share/applications/papa-mosca-guiapp.desktop').exists())
+        args = (self.home / 'gui-args').read_text().splitlines()
+        self.assertEqual(args[0], '--path')
+        self.assertIn('ShellRoot', Path(args[1]).read_text())
+        self.assertEqual((self.home / 'gui-bin').read_text(), str(BINARY))
+
+    def test_list_json(self):
+        self.assertEqual(json.loads(self.call('--list-json').stdout), {})
+        self.assertEqual(self.call('--create', 'Example', 'https://example.org', '--icon', 'test').returncode, 0)
+        self.assertEqual(json.loads(self.call('--list-json').stdout)['Example']['url'], 'https://example.org')
 
     def test_icon_from_manifest(self):
         png = bytes.fromhex('89504e470d0a1a0a') + b'icon data'

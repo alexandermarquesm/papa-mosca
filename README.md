@@ -9,12 +9,12 @@ Cada aplicativo usa um perfil Chromium separado, com seus próprios cookies, ses
 - Linux com suporte a arquivos `.desktop`.
 - **Chromium**, disponível no comando `chromium`: necessário para executar os aplicativos. Foi escolhido para manter a solução enxuta; o consumo real depende do site e do sistema.
 - Nim 2.0 ou superior para compilar.
-- Zenity para a interface gráfica; a linha de comando funciona sem ele.
+- Quickshell (Qt/QML) para a interface gráfica; a linha de comando funciona sem ele.
 
 No Arch Linux:
 
 ```bash
-sudo pacman -Syu nim chromium zenity
+sudo pacman -Syu nim chromium quickshell
 ./install.sh
 ```
 
@@ -28,7 +28,7 @@ Abra **Papa Mosca** no menu ou execute:
 papa-mosca --gui
 ```
 
-A interface permite criar, abrir, editar e remover aplicativos. A remoção pela interface mantém os dados do perfil.
+A interface usa Qt/QML e Quickshell, como o iNiR. Ela permite buscar, criar, abrir, editar e remover aplicativos; na remoção, é possível escolher se os dados do perfil devem ser preservados.
 
 ## Terminal
 
