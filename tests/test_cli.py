@@ -4,6 +4,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 BINARY = Path(__file__).resolve().parents[1] / 'build/papa-mosca'
 
@@ -56,6 +58,30 @@ class CliTest(unittest.TestCase):
         result = self.call('--gui')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((self.home / '.local/share/applications/papa-mosca-guiapp.desktop').exists())
+
+    def test_icon_from_manifest(self):
+        png = bytes.fromhex('89504e470d0a1a0a') + b'icon data'
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_GET(self):
+                content = {'/': b'<link rel="manifest" href="/manifest.json">', '/manifest.json': b'{"icons":[{"src":"/icon.png"}]}', '/icon.png': png}.get(self.path, b'')
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(content)
+        try:
+            server = HTTPServer(('127.0.0.1', 0), Handler)
+        except PermissionError:
+            self.skipTest('O ambiente não permite abrir sockets locais')
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            result = self.call('--create', 'Manifest', f'http://127.0.0.1:{server.server_port}/')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((self.home / '.local/share/papa-mosca/icons/papa-mosca-127.0.0.1.png').read_bytes(), png)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
 
     def test_invalid_input_and_collision(self):
         self.assertNotEqual(self.call('--create', '../bad', 'https://example.org').returncode, 0)
