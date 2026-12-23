@@ -36,7 +36,8 @@ proc createDesktopFile*(appName: string, appConfig: AppConfig,
   let wrapperPath = getWrapperPath()
 
   # Baixar ícone
-  let iconPath = downloadFavicon(appConfig.url)
+  let iconPath = if appConfig.icon != DEFAULT_ICON: appConfig.icon
+                 else: downloadFavicon(appConfig.url)
 
   # Obter descrição (opcional)
   let description = getSiteDescription(appConfig.url)
@@ -54,6 +55,9 @@ proc createDesktopFile*(appName: string, appConfig: AppConfig,
       "..." else: description)
   echo "🖼️  Ícone: " & iconPath
 
+  let resolvedIcon = if iconPath != DEFAULT_ICON and fileExists(iconPath): iconPath
+                     elif appConfig.icon != DEFAULT_ICON: appConfig.icon
+                     else: DEFAULT_ICON
   let desktopFile = &"""
 [Desktop Entry]
 Version=1.0
@@ -62,7 +66,7 @@ Name={actualTitle}
 GenericName=Web Application
 Comment={description}
 Exec={wrapperPath} "{appName}"
-Icon={appName.toLowerAscii()}
+Icon={resolvedIcon}
 Terminal=false
 StartupNotify=true
 Categories={categories}

@@ -1,4 +1,4 @@
-import os, strutils, json
+import os, strutils, json, uri, sequtils
 import ../models/app_config
 import ../core/config
 import ../core/app_runner
@@ -38,6 +38,21 @@ proc removeApp*(appName: string) =
 
 proc createApp*(appName: string, url: string, width: int = 1200, height: int = 800,
                icon: string = DEFAULT_ICON) =
+  if appName.len == 0 or appName.len > 100 or
+      appName.anyIt(not (it.isAlphaNumeric or it in {' ', '-', '_'})):
+    raise newException(ValueError, "Nome inválido: use letras ASCII, números, espaços, hífen ou sublinhado.")
+  let parsed = parseUri(url)
+  if parsed.scheme.toLowerAscii() notin ["http", "https"] or parsed.hostname.len == 0 or
+      url.contains({'\r', '\n', ' ', '\t'}):
+    raise newException(ValueError, "URL inválida: informe um endereço HTTP ou HTTPS completo.")
+  if width < 200 or height < 200 or width > 10000 or height > 10000:
+    raise newException(ValueError, "Dimensões devem estar entre 200 e 10000 pixels.")
+  let configFile = getConfigPath()
+  if fileExists(configFile):
+    let existing = parseJson(readFile(configFile))
+    for name, entry in existing:
+      if name.toLowerAscii().replace(" ", "-") == appName.toLowerAscii().replace(" ", "-"):
+        raise newException(ValueError, "Já existe um aplicativo com este nome ou identificador: " & name)
   echo "🎯 Criando app: " & appName
   echo "🌐 URL: " & url
 

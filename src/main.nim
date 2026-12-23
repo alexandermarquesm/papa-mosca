@@ -12,7 +12,11 @@ proc main() =
     return
 
   let args = commandLineParams()
-  handleCommand(args)
+  try:
+    handleCommand(args)
+  except CatchableError as e:
+    stderr.writeLine("❌ " & e.msg)
+    quit(1)
 
 when isMainModule:
   main()
